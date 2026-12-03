@@ -189,6 +189,18 @@ C
       LOGICAL QRNFIX,QRNRD
       CHARACTER*8 QRNVAL
       SAVE QRNFIX,QRNRD
+! --- Jing Tao (2026-12-03, exp/pointreyes-water-flux-debug) ---
+! Debug only, default off: daily sums of each soil layer's water fluxes,
+! written for the years the environment variable ECOSYS_DEBUG_FLUX
+! names (YYYY-YYYY); no state changes.
+      PARAMETER (NQFX=7*JZ*JY*JX)
+      DIMENSION QFX(7,JZ,JY,JX)
+      LOGICAL QFXON,QFXRD
+      INTEGER QFXY0,QFXY1
+      CHARACTER*16 QFXVAL
+      SAVE QFX,QFXON,QFXRD,QFXY0,QFXY1
+      DATA QFX/NQFX*0.0/
+      DATA QFXON,QFXRD/.FALSE.,.FALSE./
       DATA QRNFIX,QRNRD/.FALSE.,.FALSE./
       DATA SG/0.0/
       DATA TDORGC,TDYLXC/0.0,0.0/
@@ -203,6 +215,16 @@ C
       QRNRD=.TRUE.
       IF(QRNFIX)WRITE(*,*)'ECOSYS_FIX_QR_NETTING=1:'
      2,' runoff netting fix on'
+      ENDIF
+!Jing Tao (2026-12-03, exp/pointreyes-water-flux-debug): read the flux-debug years once
+      IF(.NOT.QFXRD)THEN
+      QFXVAL=' '
+      CALL GETENV('ECOSYS_DEBUG_FLUX',QFXVAL)
+      QFXON=QFXVAL(1:1).NE.' '
+      IF(QFXON)READ(QFXVAL,'(I4,1X,I4)')QFXY0,QFXY1
+      QFXRD=.TRUE.
+      IF(QFXON)WRITE(*,*)'ECOSYS_DEBUG_FLUX: daily water fluxes'
+     2,QFXY0,QFXY1
       ENDIF
       VOLISO=0.0
       UDVOLI=0.0
@@ -4467,6 +4489,33 @@ C      endif
       VOLWH(L,NY,NX)=VOLWH(L,NY,NX)+TFLWH(L,NY,NX)-FINH(L,NY,NX)
      2+TTHAWH(L,NY,NX)
       VOLIH(L,NY,NX)=VOLIH(L,NY,NX)-TTHAWH(L,NY,NX)/DENSI
+! --- Jing Tao (2026-12-03, exp/pointreyes-water-flux-debug) ---
+! Debug only: the hour's micropore plus macropore water flux through
+! the layer's top and bottom faces (vertical), west and east faces
+! (between cells, positive eastward), north and south faces (to and
+! from the water table outside the row) and its root uptake, summed
+! over the day and written at hour 24 to unit 121 with the layer's
+! water, macropore water, pore volumes and area; no state changes.
+      IF(QFXON.AND.IYRC.GE.QFXY0.AND.IYRC.LE.QFXY1)THEN
+      QFX(1,L,NY,NX)=QFX(1,L,NY,NX)+FLW(3,L,NY,NX)+FLWH(3,L,NY,NX)
+      QFX(2,L,NY,NX)=QFX(2,L,NY,NX)+FLW(3,L+1,NY,NX)
+     2+FLWH(3,L+1,NY,NX)
+      QFX(3,L,NY,NX)=QFX(3,L,NY,NX)+FLW(1,L,NY,NX)+FLWH(1,L,NY,NX)
+      QFX(4,L,NY,NX)=QFX(4,L,NY,NX)+FLW(1,L,NY,NX+1)
+     2+FLWH(1,L,NY,NX+1)
+      QFX(5,L,NY,NX)=QFX(5,L,NY,NX)+FLW(2,L,NY,NX)+FLWH(2,L,NY,NX)
+      QFX(6,L,NY,NX)=QFX(6,L,NY,NX)+FLW(2,L,NY+1,NX)
+     2+FLWH(2,L,NY+1,NX)
+      QFX(7,L,NY,NX)=QFX(7,L,NY,NX)+TUPWTR(L,NY,NX)
+      IF(J.EQ.24)THEN
+      WRITE(121,*)IYRC,I,NX,L,(QFX(K,L,NY,NX),K=1,7)
+     2,VOLW(L,NY,NX),VOLWH(L,NY,NX),VOLA(L,NY,NX),VOLAH(L,NY,NX)
+     3,AREA(3,L,NY,NX)
+      DO 9121 K=1,7
+      QFX(K,L,NY,NX)=0.0
+9121  CONTINUE
+      ENDIF
+      ENDIF
       DVOLW(L,NY,NX)=VOLW1(L,NY,NX)+VOLWH1(L,NY,NX)
      2-VOLW(L,NY,NX)-VOLWH(L,NY,NX)
       DVOLI(L,NY,NX)=VOLI1(L,NY,NX)+VOLIH1(L,NY,NX)
