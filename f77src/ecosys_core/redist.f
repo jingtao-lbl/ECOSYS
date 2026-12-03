@@ -1715,13 +1715,16 @@ C
       TP1QRS(N2,N1)=TP1QRS(N2,N1)+XP1QRW(N,NN,N2,N1)
       TPOQRS(N2,N1)=TPOQRS(N2,N1)+XP4QRW(N,NN,N2,N1)
 ! --- Jing Tao (2026-12-02, fix/pointreyes-westward-runoff-double-debit) ---
-! With the switch on, a cell is debited its east (south) neighbour's slot
-! NN=1 only at the grid's east (south) edge. Elsewhere that slot holds
-! the westward runoff into the neighbour from the cell beyond it, which
-! that cell is already debited (watsub.f:2876-2898), and IFLBH, copied
-! from the hour's last sub-step, reads 0 whenever that flow had stopped.
-      IF(IFLBH(N,NN,N5,N4).EQ.0.AND.(.NOT.QRNFIX.OR.NN.EQ.2
-     2.OR.(N.EQ.1.AND.N1.EQ.NHE).OR.(N.EQ.2.AND.N2.EQ.NVS)))THEN
+! With the switch on, the flag IFLBH is not read: it is copied from the
+! hour's last sub-step while the slots hold the hour's sums. The east
+! (south) neighbour's slot NN=2 is this cell's own eastward (southward)
+! outflow and is always debited; its slot NN=1 is debited only at the
+! grid's east (south) edge, where it holds the edge's flux. Elsewhere
+! slot NN=1 holds the westward runoff into the neighbour from the cell
+! beyond it, which that cell is already debited (watsub.f:2876-2898).
+      IF((.NOT.QRNFIX.AND.IFLBH(N,NN,N5,N4).EQ.0)
+     2.OR.(QRNFIX.AND.(NN.EQ.2.OR.(N.EQ.1.AND.N1.EQ.NHE)
+     3.OR.(N.EQ.2.AND.N2.EQ.NVS))))THEN
       TQR(N2,N1)=TQR(N2,N1)-QR(N,NN,N5,N4)
       THQR(N2,N1)=THQR(N2,N1)-HQR(N,NN,N5,N4)
       DO 8591 K=0,2
