@@ -183,11 +183,27 @@ C
      7,TF1PBS(JS,JY,JX),TF2PBS(JS,JY,JX),TC0PBS(JS,JY,JX)
      8,TC1PBS(JS,JY,JX),TC2PBS(JS,JY,JX),TM1PBS(JS,JY,JX)
       PARAMETER (ZEROC=0.1E-03)
+! --- Jing Tao (2026-12-02, fix/pointreyes-westward-runoff-double-debit) ---
+! Default-off switch for the runoff-netting fix below: on only when the
+! environment variable ECOSYS_FIX_QR_NETTING is 1, read on the first call.
+      LOGICAL QRNFIX,QRNRD
+      CHARACTER*8 QRNVAL
+      SAVE QRNFIX,QRNRD
+      DATA QRNFIX,QRNRD/.FALSE.,.FALSE./
       DATA SG/0.0/
       DATA TDORGC,TDYLXC/0.0,0.0/
       DATA TDVOLI,TDLYXF/0.0,0.0/
       DATA THETCX/8.0E-06,8.0E-06/
 
+!Jing Tao (2026-12-02, fix/pointreyes-westward-runoff-double-debit): read the switch once
+      IF(.NOT.QRNRD)THEN
+      QRNVAL=' '
+      CALL GETENV('ECOSYS_FIX_QR_NETTING',QRNVAL)
+      QRNFIX=QRNVAL(1:1).EQ.'1'
+      QRNRD=.TRUE.
+      IF(QRNFIX)WRITE(*,*)'ECOSYS_FIX_QR_NETTING=1:'
+     2,' runoff netting fix on'
+      ENDIF
       VOLISO=0.0
       UDVOLI=0.0
       UDLYXF=0.0
@@ -1698,7 +1714,14 @@ C
       TNXQRS(N2,N1)=TNXQRS(N2,N1)+XNXQRS(N,NN,N2,N1)
       TP1QRS(N2,N1)=TP1QRS(N2,N1)+XP1QRW(N,NN,N2,N1)
       TPOQRS(N2,N1)=TPOQRS(N2,N1)+XP4QRW(N,NN,N2,N1)
-      IF(IFLBH(N,NN,N5,N4).EQ.0)THEN
+! --- Jing Tao (2026-12-02, fix/pointreyes-westward-runoff-double-debit) ---
+! With the switch on, a cell is debited its east (south) neighbour's slot
+! NN=1 only at the grid's east (south) edge. Elsewhere that slot holds
+! the westward runoff into the neighbour from the cell beyond it, which
+! that cell is already debited (watsub.f:2876-2898), and IFLBH, copied
+! from the hour's last sub-step, reads 0 whenever that flow had stopped.
+      IF(IFLBH(N,NN,N5,N4).EQ.0.AND.(.NOT.QRNFIX.OR.NN.EQ.2
+     2.OR.(N.EQ.1.AND.N1.EQ.NHE).OR.(N.EQ.2.AND.N2.EQ.NVS)))THEN
       TQR(N2,N1)=TQR(N2,N1)-QR(N,NN,N5,N4)
       THQR(N2,N1)=THQR(N2,N1)-HQR(N,NN,N5,N4)
       DO 8591 K=0,2
