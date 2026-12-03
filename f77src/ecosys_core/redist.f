@@ -1749,6 +1749,14 @@ C    2,IFLBH(N,NN,N5B,N4B)
 C    2,TQR(N2,N1),QR(N,NN,N5B,N4B)
 6631  FORMAT(A8,9I4,12E12.4)
       ENDIF
+! --- Jing Tao (2026-12-02, exp/pointreyes-residue-water-debug) ---
+! Debug only: each cell's east-west runoff slot NN, and the east
+! neighbour's slot and flag the netting reads, days 44-53 of 1950,
+! to unit 120; no state changes.
+      IF(IYRC.EQ.1950.AND.I.GE.44.AND.I.LE.53.AND.N.EQ.1)THEN
+      WRITE(120,*)IYRC,I,J,N1,NN,QR(N,NN,N2,N1),IFLBH(N,NN,N5,N4)
+     2,QR(N,NN,N5,N4)
+      ENDIF
 1202  CONTINUE
       TQS(N2,N1)=TQS(N2,N1)+QS(N,N2,N1)-QS(N,N5,N4)
       TQW(N2,N1)=TQW(N2,N1)+QW(N,N2,N1)-QW(N,N5,N4)
