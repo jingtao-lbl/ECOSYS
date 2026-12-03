@@ -3494,6 +3494,14 @@ C     2,TQR(NY,NX),PRECA(NY,NX),CVRD(NY,NX)
 C      ENDIF
       VOLW(0,NY,NX)=VOLW(0,NY,NX)+FLWR(NY,NX)+THAWR(NY,NX)
      2+TQR(NY,NX)
+! --- Jing Tao (2026-12-02, exp/pointreyes-residue-water-debug) ---
+! Debug only: the residue's water after its hourly update and the
+! update's terms, days 44-53 of 1950, to unit 118; no state changes.
+      IF(IYRC.EQ.1950.AND.I.GE.44.AND.I.LE.53)THEN
+      WRITE(118,*)IYRC,I,J,NX,VOLW(0,NY,NX),FLWR(NY,NX)
+     2,THAWR(NY,NX),TQR(NY,NX),PRECA(NY,NX),VOLWRX(NY,NX)
+     3,AREA(3,0,NY,NX)
+      ENDIF
       VOLI(0,NY,NX)=VOLI(0,NY,NX)-THAWR(NY,NX)/DENSI
       ENGYZ=VHCPZ*TKS(0,NY,NX)
       TKSX0=TKS(0,NY,NX)
@@ -4429,6 +4437,17 @@ C
       VOLIXX=VOLI(L,NY,NX)
       VOLW(L,NY,NX)=VOLW(L,NY,NX)+TFLW(L,NY,NX)+FINH(L,NY,NX)
      2+TTHAW(L,NY,NX)+TUPWTR(L,NY,NX)+FLU(L,NY,NX)
+! --- Jing Tao (2026-12-02, exp/pointreyes-residue-water-debug) ---
+! Debug only: the top soil layer's water before and after its hourly
+! update, the update's terms, and its west, east, top and bottom face
+! fluxes, days 44-53 of 1950, to unit 119; no state changes.
+      IF(IYRC.EQ.1950.AND.I.GE.44.AND.I.LE.53
+     2.AND.L.EQ.NU(NY,NX))THEN
+      WRITE(119,*)IYRC,I,J,NX,L,VOLWXX,VOLW(L,NY,NX),TFLW(L,NY,NX)
+     2,FINH(L,NY,NX),TTHAW(L,NY,NX),TUPWTR(L,NY,NX),FLU(L,NY,NX)
+     3,FLW(1,L,NY,NX),FLW(1,L,NY,NX+1),FLW(3,L,NY,NX)
+     4,FLW(3,L+1,NY,NX),AREA(3,L,NY,NX)
+      ENDIF
 C      if(VOLW(L,NY,NX)<0. .and. L==NU(NY,NX))then
 C      write(*,*)VOLWXX,VOLW(L,NY,NX),TFLW(L,NY,NX),FINH(L,NY,NX)
 C     2,TTHAW(L,NY,NX),TUPWTR(L,NY,NX),FLU(L,NY,NX)
